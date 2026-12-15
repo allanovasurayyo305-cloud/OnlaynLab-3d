@@ -1,0 +1,6 @@
+{
+  "name": "KimyoLab 3D — Elementlar va Virtual Laboratoriya",
+  "description": "118 ta kimyoviy elementning to'liq xossalari, 240 dan ortiq modda va reaksiyalar katalogi, 3D atom va virtual laboratoriya simulyatsiyasi hamda audio tushuntirish tizimi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
