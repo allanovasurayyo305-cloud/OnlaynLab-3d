@@ -1,0 +1,260 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Classroom user profile for a student or teacher without PII fields.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "gradeNumber": {
+          "type": "integer"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "gradeNumber", "role", "createdAt", "updatedAt"]
+    },
+    "TeacherGrant": {
+      "title": "TeacherGrant",
+      "description": "Trusted teacher authorization record managed by administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "GradeConfig": {
+      "title": "GradeConfig",
+      "description": "Teacher-curated set of laboratory substances and chemical chains unlocked for a school grade.",
+      "type": "object",
+      "properties": {
+        "gradeNumber": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "focusNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "allowedReagentIds": {
+          "type": "array"
+        },
+        "allowedChainIds": {
+          "type": "array"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["gradeNumber", "title", "focusNote", "allowedReagentIds", "allowedChainIds", "updatedBy", "updatedAt"]
+    },
+    "ExperimentRecord": {
+      "title": "ExperimentRecord",
+      "description": "Student virtual laboratory experiment submission and teacher grade.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "gradeNumber": {
+          "type": "integer"
+        },
+        "reagentIds": {
+          "type": "array"
+        },
+        "reactionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "reactionFormula": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "temperatureC": {
+          "type": "number"
+        },
+        "safetyLevel": {
+          "type": "string",
+          "enum": ["safe", "caution", "hazard_blocked"]
+        },
+        "observationNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "graded"]
+        },
+        "teacherGrade": {
+          "type": "integer"
+        },
+        "teacherComment": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "gradedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "gradeNumber",
+        "reagentIds",
+        "reactionTitle",
+        "reactionFormula",
+        "temperatureC",
+        "safetyLevel",
+        "observationNote",
+        "status",
+        "teacherGrade",
+        "teacherComment",
+        "gradedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChainProgress": {
+      "title": "ChainProgress",
+      "description": "Student progress on chemical transformation chains for teacher monitoring.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "gradeNumber": {
+          "type": "integer"
+        },
+        "chainId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chainTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "completedSteps": {
+          "type": "integer"
+        },
+        "totalSteps": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "gradeNumber",
+        "chainId",
+        "chainTitle",
+        "completedSteps",
+        "totalSteps",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student profile records with grade assignment and display name."
+    },
+    "/teachers/{userId}": {
+      "schema": { "$ref": "#/entities/TeacherGrant" },
+      "description": "Trusted teacher authorization documents."
+    },
+    "/gradeConfigs/{gradeId}": {
+      "schema": { "$ref": "#/entities/GradeConfig" },
+      "description": "Grade-specific reagent and chemical chain configurations managed by teachers."
+    },
+    "/experiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/ExperimentRecord" },
+      "description": "Student laboratory experiment runs and teacher grading records."
+    },
+    "/chainProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/ChainProgress" },
+      "description": "Student progress on chemical transformation chains."
+    }
+  }
+}

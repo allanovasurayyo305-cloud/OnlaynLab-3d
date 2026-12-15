@@ -1,0 +1,6 @@
+{
+  "name": "KimyoLab — Virtual Kimyo Laboratoriyasi",
+  "description": "O'quvchilar uchun kimyoviy zanjirlar va xavfsiz tajriba simulyatori, o'qituvchilar uchun sinflar bo'yicha moddalarni ajratish, jarayonni kuzatish va baholash tizimi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

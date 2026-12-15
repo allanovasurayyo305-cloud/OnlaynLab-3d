@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'REPLACE_WITH_ADMIN_EMAIL';
+    }
+
+    function isTeacher() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/teachers/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'gradeNumber', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'gradeNumber', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.gradeNumber is int && data.gradeNumber >= 5 && data.gradeNumber <= 11
+        && data.role == 'student'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacherGrant(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGradeConfig(data) {
+      return data.keys().hasAll(['gradeNumber', 'title', 'focusNote', 'allowedReagentIds', 'allowedChainIds', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['gradeNumber', 'title', 'focusNote', 'allowedReagentIds', 'allowedChainIds', 'updatedBy', 'updatedAt'])
+        && data.gradeNumber is int && data.gradeNumber >= 5 && data.gradeNumber <= 11
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 40
+        && data.focusNote is string && data.focusNote.size() <= 300
+        && data.allowedReagentIds is list && data.allowedReagentIds.size() <= 40
+        && (data.allowedReagentIds.size() == 0 || (data.allowedReagentIds[0] is string && data.allowedReagentIds[0].size() <= 64))
+        && data.allowedChainIds is list && data.allowedChainIds.size() <= 20
+        && (data.allowedChainIds.size() == 0 || (data.allowedChainIds[0] is string && data.allowedChainIds[0].size() <= 64))
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExperiment(data) {
+      return data.keys().hasAll([
+          'studentId', 'studentName', 'gradeNumber', 'reagentIds',
+          'reactionTitle', 'reactionFormula', 'temperatureC', 'safetyLevel',
+          'observationNote', 'status', 'teacherGrade', 'teacherComment',
+          'gradedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'studentName', 'gradeNumber', 'reagentIds',
+          'reactionTitle', 'reactionFormula', 'temperatureC', 'safetyLevel',
+          'observationNote', 'status', 'teacherGrade', 'teacherComment',
+          'gradedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80
+        && data.gradeNumber is int && data.gradeNumber >= 5 && data.gradeNumber <= 11
+        && data.reagentIds is list && data.reagentIds.size() >= 1 && data.reagentIds.size() <= 6
+        && data.reagentIds[0] is string && data.reagentIds[0].size() <= 64
+        && data.reactionTitle is string && data.reactionTitle.size() >= 1 && data.reactionTitle.size() <= 140
+        && data.reactionFormula is string && data.reactionFormula.size() >= 1 && data.reactionFormula.size() <= 240
+        && data.temperatureC is number && data.temperatureC >= -273.15 && data.temperatureC <= 2500
+        && data.safetyLevel in ['safe', 'caution', 'hazard_blocked']
+        && data.observationNote is string && data.observationNote.size() <= 500
+        && data.status in ['submitted', 'graded']
+        && data.teacherGrade is int && (data.teacherGrade == 0 || (data.teacherGrade >= 2 && data.teacherGrade <= 5))
+        && data.teacherComment is string && data.teacherComment.size() <= 500
+        && data.gradedBy is string && data.gradedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChainProgress(data) {
+      return data.keys().hasAll([
+          'studentId', 'studentName', 'gradeNumber', 'chainId',
+          'chainTitle', 'completedSteps', 'totalSteps', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'studentName', 'gradeNumber', 'chainId',
+          'chainTitle', 'completedSteps', 'totalSteps', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80
+        && data.gradeNumber is int && data.gradeNumber >= 5 && data.gradeNumber <= 11
+        && isValidId(data.chainId)
+        && data.chainTitle is string && data.chainTitle.size() >= 1 && data.chainTitle.size() <= 140
+        && data.totalSteps is int && data.totalSteps >= 1 && data.totalSteps <= 20
+        && data.completedSteps is int && data.completedSteps >= 0 && data.completedSteps <= data.totalSteps
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isTeacher());
+      allow list: if isTeacher() && resource.data.role == 'student';
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'gradeNumber', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /teachers/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() && resource.data.uid is string;
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidTeacherGrant(incoming())
+        && incoming().uid == userId
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /gradeConfigs/{gradeId} {
+      allow get: if isSignedIn() && isValidId(gradeId);
+      allow list: if isSignedIn() && resource.data.gradeNumber >= 5 && resource.data.gradeNumber <= 11;
+      allow create: if isTeacher()
+        && isValidId(gradeId)
+        && isValidGradeConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isTeacher()
+        && isValidId(gradeId)
+        && isValidGradeConfig(incoming())
+        && incoming().gradeNumber == existing().gradeNumber
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'focusNote', 'allowedReagentIds', 'allowedChainIds', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /experiments/{experimentId} {
+      allow get: if isSignedIn() && isValidId(experimentId) && (existing().studentId == request.auth.uid || isTeacher());
+      allow list: if isSignedIn() && (resource.data.studentId == request.auth.uid || isTeacher());
+      allow create: if isVerifiedUser()
+        && isValidId(experimentId)
+        && isValidExperiment(incoming())
+        && incoming().studentId == request.auth.uid
+        && incoming().status == 'submitted'
+        && incoming().teacherGrade == 0
+        && incoming().teacherComment == ''
+        && incoming().gradedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(experimentId)
+        && isValidExperiment(incoming())
+        && incoming().studentId == existing().studentId
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Teacher grades or updates grade/comment
+          (
+            isTeacher()
+            && incoming().status == 'graded'
+            && incoming().teacherGrade >= 2 && incoming().teacherGrade <= 5
+            && incoming().gradedBy == request.auth.uid
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'teacherGrade', 'teacherComment', 'gradedBy', 'updatedAt'])
+          )
+          ||
+          // Action 2: Student updates observation note before teacher grades
+          (
+            existing().studentId == request.auth.uid
+            && existing().status == 'submitted'
+            && incoming().status == 'submitted'
+            && incoming().teacherGrade == 0
+            && incoming().gradedBy == ''
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['observationNote', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(experimentId) && (isTeacher() || (existing().studentId == request.auth.uid && existing().status == 'submitted'));
+    }
+
+    match /chainProgress/{progressId} {
+      allow get: if isSignedIn() && isValidId(progressId) && (existing().studentId == request.auth.uid || isTeacher());
+      allow list: if isSignedIn() && (resource.data.studentId == request.auth.uid || isTeacher());
+      allow create: if isVerifiedUser()
+        && isValidId(progressId)
+        && isValidChainProgress(incoming())
+        && incoming().studentId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(progressId)
+        && isValidChainProgress(incoming())
+        && existing().studentId == request.auth.uid
+        && incoming().studentId == existing().studentId
+        && incoming().chainId == existing().chainId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'gradeNumber', 'completedSteps', 'totalSteps', 'updatedAt']);
+      allow delete: if isTeacher() && isValidId(progressId);
+    }
+  }
+}
